@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ContractFlow — Real Estate Contract Automation</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#070b14;--surface:#111827;--surface2:#1a2236;--accent:#3b82f6;--accent2:#6366f1;--green:#10b981;--orange:#f59e0b;--red:#ef4444;--teal:#14b8a6;--text:#e2e8f0;--muted:#94a3b8;--border:#1e293b}
+body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.header{padding:20px 32px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);background:var(--surface)}
+.logo{font-size:22px;font-weight:700;letter-spacing:-0.5px}
+.logo span{color:var(--accent)}
+.badge{display:inline-flex;align-items:center;gap:6px;background:rgba(16,185,129,0.12);color:var(--green);font-size:12px;font-weight:600;padding:5px 12px;border-radius:20px}
+.badge::before{content:'';width:7px;height:7px;background:var(--green);border-radius:50%;box-shadow:0 0 8px var(--green)}
+.tabs{display:flex;gap:4px;padding:16px 32px 0;background:var(--surface);border-bottom:1px solid var(--border)}
+.tab{padding:10px 20px;cursor:pointer;font-size:14px;font-weight:500;color:var(--muted);border-bottom:2px solid transparent;transition:all .2s}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.content{max-width:1200px;margin:0 auto;padding:24px 32px}
+.fade-in{animation:fadeIn .4s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+@keyframes barGrow{from{width:0}to{width:var(--w)}}
+.hidden{display:none}
+
+.stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px}
+.stat-card .label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.stat-card .value{font-size:28px;font-weight:700;margin:6px 0 2px}
+.stat-card .sub{font-size:12px;color:var(--green)}
+.stat-card .sub.warn{color:var(--orange)}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:20px}
+.panel-title{font-size:14px;font-weight:600;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+
+/* Pipeline Tab */
+.pipeline-flow{display:flex;flex-direction:column;gap:0}
+.pipe-step{display:flex;align-items:flex-start;gap:16px;padding:16px 0;opacity:0;animation:slideIn .5s ease forwards}
+.pipe-step .connector{display:flex;flex-direction:column;align-items:center;min-width:40px}
+.pipe-step .dot{width:14px;height:14px;border-radius:50%;border:3px solid var(--accent);background:var(--bg);z-index:1;flex-shrink:0}
+.pipe-step .dot.active{background:var(--accent);box-shadow:0 0 8px var(--accent)}
+.pipe-step .dot.green{border-color:var(--green);background:var(--green);box-shadow:0 0 8px var(--green)}
+.pipe-step .dot.orange{border-color:var(--orange);background:var(--orange);box-shadow:0 0 8px var(--orange)}
+.pipe-step .line{width:2px;flex:1;background:var(--border);min-height:20px}
+.pipe-step .step-content{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:16px}
+.pipe-step .step-title{font-size:14px;font-weight:600;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+.pipe-step .step-desc{font-size:12px;color:var(--muted);line-height:1.5}
+.pipe-step .step-tag{font-size:10px;font-weight:600;padding:3px 8px;border-radius:6px;background:rgba(59,130,246,0.12);color:var(--accent)}
+.pipe-step .step-tag.ai{background:rgba(99,102,241,0.12);color:var(--accent2)}
+.pipe-step .step-tag.router{background:rgba(20,184,166,0.12);color:var(--teal)}
+.pipe-step .step-tag.crm{background:rgba(16,185,129,0.12);color:var(--green)}
+
+/* Parser Tab */
+.parser-layout{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.pdf-preview{background:#0a0f1a;border:1px solid var(--border);border-radius:10px;padding:20px;font-family:'Courier New',monospace;font-size:11px;color:var(--muted);line-height:1.8;max-height:500px;overflow-y:auto}
+.pdf-preview .highlight{color:var(--accent);font-weight:600}
+.extracted-fields{display:flex;flex-direction:column;gap:8px}
+.field-row{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--surface2);border-radius:8px;border:1px solid var(--border);opacity:0;animation:slideIn .4s ease forwards}
+.field-label{font-size:12px;color:var(--muted);min-width:120px}
+.field-value{font-size:13px;font-weight:500;flex:1;text-align:right}
+.confidence{font-size:10px;font-weight:600;padding:3px 8px;border-radius:6px;margin-left:10px;min-width:50px;text-align:center}
+.confidence.high{background:rgba(16,185,129,0.12);color:var(--green)}
+.confidence.med{background:rgba(245,158,11,0.12);color:var(--orange)}
+.confidence.low{background:rgba(239,68,68,0.12);color:var(--red)}
+
+/* Scenario Tab */
+.scenario-modules{display:flex;flex-direction:column;gap:12px}
+.module{display:flex;align-items:center;gap:14px;padding:16px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;transition:border-color .2s}
+.module:hover{border-color:var(--accent)}
+.module-num{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0}
+.module-num.gmail{background:rgba(239,68,68,0.15);color:var(--red)}
+.module-num.pdf{background:rgba(245,158,11,0.15);color:var(--orange)}
+.module-num.ai{background:rgba(99,102,241,0.15);color:var(--accent2)}
+.module-num.router{background:rgba(20,184,166,0.15);color:var(--teal)}
+.module-num.crm{background:rgba(16,185,129,0.15);color:var(--green)}
+.module-num.slack{background:rgba(59,130,246,0.15);color:var(--accent)}
+.module-info{flex:1}
+.module-name{font-size:14px;font-weight:600;margin-bottom:2px}
+.module-desc{font-size:12px;color:var(--muted)}
+.module-type{font-size:10px;font-weight:600;padding:3px 10px;border-radius:6px;background:var(--surface);color:var(--muted)}
+.module-arrow{text-align:center;color:var(--accent);font-size:14px;padding:4px 0 4px 46px}
+
+/* Analytics Tab */
+.analytics{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.analytics .full{grid-column:1/-1}
+.bar-chart{display:flex;flex-direction:column;gap:10px}
+.bar-row{display:flex;align-items:center;gap:12px}
+.bar-label{width:100px;font-size:12px;color:var(--muted);text-align:right;flex-shrink:0}
+.bar-track{flex:1;height:28px;background:var(--surface2);border-radius:6px;overflow:hidden}
+.bar-fill{height:100%;border-radius:6px;animation:barGrow 1s ease forwards;display:flex;align-items:center;padding-left:10px;font-size:11px;font-weight:600}
+.bar-fill.blue{background:linear-gradient(90deg,var(--accent),#60a5fa)}
+.bar-fill.green{background:linear-gradient(90deg,var(--green),#34d399)}
+.bar-fill.purple{background:linear-gradient(90deg,var(--accent2),#818cf8)}
+.bar-fill.orange{background:linear-gradient(90deg,var(--orange),#fbbf24)}
+.bar-fill.teal{background:linear-gradient(90deg,var(--teal),#2dd4bf)}
+.report-table{width:100%;border-collapse:collapse}
+.report-table th{text-align:left;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;padding:8px 12px;border-bottom:1px solid var(--border)}
+.report-table td{font-size:13px;padding:10px 12px;border-bottom:1px solid var(--border)}
+.report-table tr:last-child td{border:none}
+.pill{display:inline-block;font-size:11px;font-weight:600;padding:3px 8px;border-radius:10px}
+.pill.auto{background:rgba(16,185,129,0.12);color:var(--green)}
+.pill.review{background:rgba(245,158,11,0.12);color:var(--orange)}
+
+.footer{text-align:center;padding:32px;color:var(--muted);font-size:12px;border-top:1px solid var(--border);margin-top:40px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div style="display:flex;align-items:center;gap:16px">
+    <div class="logo">Contract<span>Flow</span></div>
+    <span class="badge">Watching Gmail</span>
+  </div>
+  <div style="font-size:13px;color:var(--muted)">Make.com + Claude API</div>
+</div>
+
+<div class="tabs" id="tabs">
+  <div class="tab active" data-tab="pipeline">Pipeline</div>
+  <div class="tab" data-tab="parser">Contract Parser</div>
+  <div class="tab" data-tab="scenario">Make.com Scenario</div>
+  <div class="tab" data-tab="analytics">Analytics</div>
+</div>
+
+<!-- TAB 1: PIPELINE -->
+<div class="content" id="tab-pipeline">
+  <div class="fade-in">
+    <div class="stat-row">
+      <div class="stat-card"><div class="label">Contracts Today</div><div class="value">7</div><div class="sub">All processed</div></div>
+      <div class="stat-card"><div class="label">Auto-Created</div><div class="value">6</div><div class="sub">High/medium confidence</div></div>
+      <div class="stat-card"><div class="label">Manual Review</div><div class="value">1</div><div class="sub warn">Low confidence</div></div>
+      <div class="stat-card"><div class="label">Avg Processing</div><div class="value">8.4s</div><div class="sub">Email to CRM</div></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Live Contract Pipeline</div>
+      <div class="pipeline-flow" id="pipeline"></div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 2: CONTRACT PARSER -->
+<div class="content hidden" id="tab-parser">
+  <div class="fade-in">
+    <div class="parser-layout">
+      <div>
+        <div class="panel-title" style="margin-bottom:12px">Contract PDF (Extracted Text)</div>
+        <div class="pdf-preview">
+RESIDENTIAL PURCHASE AND SALE AGREEMENT
+
+Date: <span class="highlight">March 25, 2026</span>
+
+BUYER: <span class="highlight">Sarah J. Mitchell</span>
+       742 Evergreen Terrace, Springfield, IL 62704
+
+SELLER: <span class="highlight">Robert & Linda Chen</span>
+        1847 Oak Valley Drive, Austin, TX 78745
+
+PROPERTY ADDRESS: <span class="highlight">2941 Sunset Boulevard, Unit 4B
+                  Los Angeles, CA 90028</span>
+
+PURCHASE PRICE: <span class="highlight">$485,000.00</span>
+
+EARNEST MONEY DEPOSIT: <span class="highlight">$14,550.00</span>
+  To be deposited within 3 business days
+
+CLOSING DATE: <span class="highlight">April 28, 2026</span>
+
+INSPECTION PERIOD: <span class="highlight">March 25 - April 8, 2026</span>
+  Buyer has 14 days for inspections
+
+FINANCING:
+  Loan Type: <span class="highlight">Conventional 30-year fixed</span>
+  Down Payment: 20%
+  Contingency: Loan approval by April 14, 2026
+
+LISTING AGENT: <span class="highlight">Jennifer Park</span>
+  Brokerage: Compass Real Estate
+  License #: 01847293
+  Phone: (310) 555-0142
+
+BUYER'S AGENT: <span class="highlight">David Ramirez</span>
+  Brokerage: Keller Williams
+  License #: 02093847
+  Phone: (213) 555-0198
+
+ADDITIONAL TERMS:
+  - Seller to provide home warranty
+  - Property sold as-is after inspection period
+  - Buyer to assume HOA fees effective closing date
+        </div>
+      </div>
+
+      <div>
+        <div class="panel-title" style="margin-bottom:12px">Claude API Extracted Fields</div>
+        <div class="extracted-fields" id="fields">
+          <div class="field-row" style="animation-delay:0.1s"><span class="field-label">Buyer Name</span><span class="field-value">Sarah J. Mitchell</span><span class="confidence high">98%</span></div>
+          <div class="field-row" style="animation-delay:0.2s"><span class="field-label">Seller Name</span><span class="field-value">Robert & Linda Chen</span><span class="confidence high">97%</span></div>
+          <div class="field-row" style="animation-delay:0.3s"><span class="field-label">Property Address</span><span class="field-value">2941 Sunset Blvd, Unit 4B, LA, CA 90028</span><span class="confidence high">99%</span></div>
+          <div class="field-row" style="animation-delay:0.4s"><span class="field-label">Purchase Price</span><span class="field-value">$485,000.00</span><span class="confidence high">99%</span></div>
+          <div class="field-row" style="animation-delay:0.5s"><span class="field-label">Closing Date</span><span class="field-value">April 28, 2026</span><span class="confidence high">96%</span></div>
+          <div class="field-row" style="animation-delay:0.6s"><span class="field-label">Earnest Money</span><span class="field-value">$14,550.00</span><span class="confidence high">95%</span></div>
+          <div class="field-row" style="animation-delay:0.7s"><span class="field-label">Inspection End</span><span class="field-value">April 8, 2026</span><span class="confidence high">94%</span></div>
+          <div class="field-row" style="animation-delay:0.8s"><span class="field-label">Loan Type</span><span class="field-value">Conventional 30-year fixed</span><span class="confidence high">92%</span></div>
+          <div class="field-row" style="animation-delay:0.9s"><span class="field-label">Listing Agent</span><span class="field-value">Jennifer Park — Compass</span><span class="confidence high">96%</span></div>
+          <div class="field-row" style="animation-delay:1.0s"><span class="field-label">Buyer's Agent</span><span class="field-value">David Ramirez — KW</span><span class="confidence high">95%</span></div>
+        </div>
+
+        <div style="margin-top:16px;padding:16px;background:var(--surface2);border:1px solid var(--border);border-radius:10px">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+            <span style="font-size:13px;font-weight:600">Overall Confidence</span>
+            <span style="font-size:18px;font-weight:700;color:var(--green)">96.1%</span>
+          </div>
+          <div style="font-size:12px;color:var(--green);display:flex;align-items:center;gap:6px">
+            <span style="width:8px;height:8px;background:var(--green);border-radius:50%;box-shadow:0 0 6px var(--green)"></span>
+            HIGH CONFIDENCE — Auto-creating in Follow Up Boss + TrackXI
+          </div>
+        </div>
+
+        <div style="margin-top:16px;padding:16px;background:var(--surface2);border:1px solid var(--border);border-radius:10px">
+          <div style="font-size:12px;font-weight:600;margin-bottom:8px;color:var(--accent2)">Claude API Response (JSON)</div>
+          <div style="font-family:'Courier New',monospace;font-size:11px;color:var(--muted);line-height:1.6">
+{<br>
+&nbsp;&nbsp;"buyer_name": "Sarah J. Mitchell",<br>
+&nbsp;&nbsp;"seller_name": "Robert & Linda Chen",<br>
+&nbsp;&nbsp;"property_address": "2941 Sunset Blvd...",<br>
+&nbsp;&nbsp;"purchase_price": 485000,<br>
+&nbsp;&nbsp;"closing_date": "2026-04-28",<br>
+&nbsp;&nbsp;"earnest_money": 14550,<br>
+&nbsp;&nbsp;"confidence": 0.961,<br>
+&nbsp;&nbsp;"route": "auto_create"<br>
+}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 3: MAKE.COM SCENARIO -->
+<div class="content hidden" id="tab-scenario">
+  <div class="fade-in">
+    <div class="panel">
+      <div class="panel-title">Make.com Scenario — ~10 Modules</div>
+      <div class="scenario-modules">
+        <div class="module"><div class="module-num gmail">1</div><div class="module-info"><div class="module-name">Gmail — Watch Emails</div><div class="module-desc">Trigger: new email with PDF attachment from known realtor addresses</div></div><div class="module-type">Trigger</div></div>
+        <div class="module-arrow">|</div>
+        <div class="module"><div class="module-num pdf">2</div><div class="module-info"><div class="module-name">Gmail — Download Attachment</div><div class="module-desc">Extract the contract PDF file from the email attachment</div></div><div class="module-type">Action</div></div>
+        <div class="module-arrow">|</div>
+        <div class="module"><div class="module-num pdf">3</div><div class="module-info"><div class="module-name">PDF.co — Extract Text</div><div class="module-desc">Convert PDF to raw text for AI processing (handles scanned docs with OCR)</div></div><div class="module-type">Action</div></div>
+        <div class="module-arrow">|</div>
+        <div class="module"><div class="module-num ai">4</div><div class="module-info"><div class="module-name">HTTP — Claude API (Anthropic)</div><div class="module-desc">Send PDF text + email body to Claude with your extraction prompt. Returns structured JSON with confidence scores.</div></div><div class="module-type">AI</div></div>
+        <div class="module-arrow">|</div>
+        <div class="module"><div class="module-num ai">5</div><div class="module-info"><div class="module-name">JSON — Parse Response</div><div class="module-desc">Parse Claude's JSON response into Make.com variables for routing</div></div><div class="module-type">Transform</div></div>
+        <div class="module-arrow">|</div>
+        <div class="module"><div class="module-num router">6</div><div class="module-info"><div class="module-name">Router — Confidence Check</div><div class="module-desc">Route based on confidence score: High/Medium (>70%) auto-create, Low (<70%) send to Slack for manual review</div></div><div class="module-type">Router</div></div>
+        <div class="module-arrow" style="display:flex;gap:40px;padding-left:46px"><span>HIGH/MED</span><span style="color:var(--orange)">LOW</span></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div>
+            <div class="module"><div class="module-num crm">7</div><div class="module-info"><div class="module-name">HTTP — Follow Up Boss</div><div class="module-desc">POST /events — Create contact records for buyer, seller, and agents with all extracted data</div></div><div class="module-type">CRM</div></div>
+            <div class="module-arrow">|</div>
+            <div class="module"><div class="module-num crm">8</div><div class="module-info"><div class="module-name">HTTP — TrackXI</div><div class="module-desc">Create transaction with timeline dates: closing, inspection, earnest money, loan contingency</div></div><div class="module-type">Transaction</div></div>
+            <div class="module-arrow">|</div>
+            <div class="module"><div class="module-num slack">9</div><div class="module-info"><div class="module-name">Slack — Confirmation</div><div class="module-desc">Post success notification with transaction summary to team channel</div></div><div class="module-type">Notify</div></div>
+          </div>
+          <div>
+            <div class="module"><div class="module-num slack">10</div><div class="module-info"><div class="module-name">Slack — Manual Review Alert</div><div class="module-desc">Post low-confidence alert with extracted data for team to review and manually create</div></div><div class="module-type">Alert</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 4: ANALYTICS -->
+<div class="content hidden" id="tab-analytics">
+  <div class="fade-in">
+    <div class="stat-row">
+      <div class="stat-card"><div class="label">Total Contracts</div><div class="value">142</div><div class="sub">Since launch</div></div>
+      <div class="stat-card"><div class="label">Auto-Created</div><div class="value">128</div><div class="sub">90.1% automation rate</div></div>
+      <div class="stat-card"><div class="label">Manual Review</div><div class="value">14</div><div class="sub warn">9.9% flagged</div></div>
+      <div class="stat-card"><div class="label">Avg Confidence</div><div class="value">93.2%</div><div class="sub">Across all contracts</div></div>
+    </div>
+
+    <div class="analytics">
+      <div class="panel">
+        <div class="panel-title">Confidence Distribution</div>
+        <div class="bar-chart">
+          <div class="bar-row"><span class="bar-label">95-100%</span><div class="bar-track"><div class="bar-fill green" style="--w:72%">84 contracts</div></div></div>
+          <div class="bar-row"><span class="bar-label">85-94%</span><div class="bar-track"><div class="bar-fill teal" style="--w:38%">44 contracts</div></div></div>
+          <div class="bar-row"><span class="bar-label">70-84%</span><div class="bar-track"><div class="bar-fill blue" style="--w:10%">8 contracts</div></div></div>
+          <div class="bar-row"><span class="bar-label">50-69%</span><div class="bar-track"><div class="bar-fill orange" style="--w:5%">4 contracts</div></div></div>
+          <div class="bar-row"><span class="bar-label"><50%</span><div class="bar-track"><div class="bar-fill purple" style="--w:2%">2 contracts</div></div></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Extraction Accuracy by Field</div>
+        <div class="bar-chart">
+          <div class="bar-row"><span class="bar-label">Property Addr</span><div class="bar-track"><div class="bar-fill green" style="--w:99%">99.3%</div></div></div>
+          <div class="bar-row"><span class="bar-label">Purchase Price</span><div class="bar-track"><div class="bar-fill green" style="--w:98%">98.6%</div></div></div>
+          <div class="bar-row"><span class="bar-label">Buyer Name</span><div class="bar-track"><div class="bar-fill green" style="--w:97%">97.2%</div></div></div>
+          <div class="bar-row"><span class="bar-label">Closing Date</span><div class="bar-track"><div class="bar-fill green" style="--w:96%">96.5%</div></div></div>
+          <div class="bar-row"><span class="bar-label">Loan Type</span><div class="bar-track"><div class="bar-fill teal" style="--w:89%">89.4%</div></div></div>
+          <div class="bar-row"><span class="bar-label">Agent Info</span><div class="bar-track"><div class="bar-fill teal" style="--w:87%">87.1%</div></div></div>
+        </div>
+      </div>
+
+      <div class="panel full">
+        <div class="panel-title">Recent Contracts</div>
+        <table class="report-table">
+          <thead><tr><th>Contract</th><th>Property</th><th>Price</th><th>Confidence</th><th>Route</th><th>Time</th></tr></thead>
+          <tbody>
+            <tr><td>Mitchell / Chen</td><td>2941 Sunset Blvd, LA</td><td>$485,000</td><td>96.1%</td><td><span class="pill auto">Auto-Created</span></td><td>7.2s</td></tr>
+            <tr><td>Thompson / Garcia</td><td>1847 Oak Valley, Austin</td><td>$372,500</td><td>94.8%</td><td><span class="pill auto">Auto-Created</span></td><td>8.1s</td></tr>
+            <tr><td>Kim / Patel</td><td>305 Harbor Blvd, SD</td><td>$528,000</td><td>91.3%</td><td><span class="pill auto">Auto-Created</span></td><td>9.4s</td></tr>
+            <tr><td>Rodriguez / Lee</td><td>4501 Pine St, Portland</td><td>$295,000</td><td>88.7%</td><td><span class="pill auto">Auto-Created</span></td><td>7.8s</td></tr>
+            <tr><td>Wilson / Nguyen</td><td>882 Sunset Blvd, Miami</td><td>$612,000</td><td>58.4%</td><td><span class="pill review">Manual Review</span></td><td>6.9s</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">Built with Make.com, Claude API (Anthropic), Follow Up Boss & TrackXI — Portfolio Demo — AI Automation Specialist</div>
+
+<script>
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.content').forEach(c => c.classList.add('hidden'));
+    tab.classList.add('active');
+    const target = document.getElementById('tab-' + tab.dataset.tab);
+    target.classList.remove('hidden');
+    const inner = target.querySelector(':scope > div');
+    inner.classList.remove('fade-in');
+    void inner.offsetWidth;
+    inner.classList.add('fade-in');
+  });
+});
+
+// Pipeline animation
+const steps = [
+  { icon: 'active', tag: '', title: 'New Email Received', desc: 'From: jennifer.park@compass.com — Subject: "New Contract - 2941 Sunset Blvd" — 1 PDF attached (Purchase_Agreement_Mitchell.pdf)', tagClass: '' },
+  { icon: 'active', tag: 'PDF', title: 'Extracting Contract Text', desc: 'PDF.co processing 4-page purchase agreement... Extracted 2,847 characters of text.', tagClass: '' },
+  { icon: 'active', tag: 'AI', title: 'Claude API Processing', desc: 'Sending extracted text + email body to Claude API. Prompt: extract buyer, seller, property, price, dates, agents, loan type. Response: 10 fields extracted.', tagClass: 'ai' },
+  { icon: 'active', tag: 'Router', title: 'Confidence Check: 96.1%', desc: 'All 10 fields extracted with >90% confidence. Overall score: 96.1% — routing to AUTO-CREATE path.', tagClass: 'router' },
+  { icon: 'green', tag: 'CRM', title: 'Follow Up Boss — Contacts Created', desc: 'Created: Sarah Mitchell (buyer), Robert Chen (seller), Jennifer Park (listing agent), David Ramirez (buyer agent). Tagged: "2941 Sunset Blvd"', tagClass: 'crm' },
+  { icon: 'green', tag: 'TXN', title: 'TrackXI — Transaction Created', desc: 'Transaction #TC-2026-0142. Timeline: Inspection ends Apr 8, Loan contingency Apr 14, Closing Apr 28. Earnest money: $14,550.', tagClass: 'crm' },
+  { icon: 'green', tag: 'Slack', title: 'Team Notified', desc: 'Posted to #transactions: "New contract auto-processed: Mitchell/Chen — 2941 Sunset Blvd — $485K — Closing Apr 28"', tagClass: '' },
+];
+
+const pipeline = document.getElementById('pipeline');
+let stepIdx = 0;
+function addStep() {
+  if (stepIdx >= steps.length) return;
+  const s = steps[stepIdx];
+  const div = document.createElement('div');
+  div.className = 'pipe-step';
+  div.style.animationDelay = '0s';
+  div.innerHTML = `
+    <div class="connector">
+      <div class="dot ${s.icon}"></div>
+      ${stepIdx < steps.length - 1 ? '<div class="line"></div>' : ''}
+    </div>
+    <div class="step-content">
+      <div class="step-title">${s.tag ? '<span class="step-tag ' + s.tagClass + '">' + s.tag + '</span>' : ''} ${s.title}</div>
+      <div class="step-desc">${s.desc}</div>
+    </div>
+  `;
+  pipeline.appendChild(div);
+  stepIdx++;
+  setTimeout(addStep, 900);
+}
+setTimeout(addStep, 400);
+</script>
+</body>
+</html>
